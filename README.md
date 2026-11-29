@@ -121,7 +121,8 @@ dvc status                     # "Data and pipelines are up to date"
 uvicorn phishshield.api.main:app --port 8000             # http://localhost:8000
 ```
 
-The step-by-step guides are in **[`docs/`](docs/)**. Start with
+The step-by-step guides are in **[`docs/`](docs/)**. For external and chronological evaluation, see
+[`docs/08_EXTERNAL_EVALUATION.md`](docs/08_EXTERNAL_EVALUATION.md). Start with
 [`docs/00_UPGRADE_FROM_MILESTONE1.md`](docs/00_UPGRADE_FROM_MILESTONE1.md).
 
 ## Key commands
@@ -131,6 +132,7 @@ The step-by-step guides are in **[`docs/`](docs/)**. Start with
 | Reproduce / update everything | `dvc repro` (GPU: `notebooks/colab_run_pipeline.ipynb`) |
 | Pipeline diagram / metrics | `dvc dag` · `dvc metrics show` |
 | Collect today's real data | `python -m phishshield.data.collect_live` |
+| Evaluate the champion on the external benchmark and retained live snapshots | `python -m phishshield.evaluation.evaluate_external` |
 | Drift check on a batch | `python -m phishshield.drift.monitor --batch <csv>` |
 | Execute the policy's decision | `python -m phishshield.pipeline.update --batch <csv>` |
 | Registry status / rollback | `python -m phishshield.registry.promote --status` / `--rollback` |

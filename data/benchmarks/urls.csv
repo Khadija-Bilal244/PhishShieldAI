@@ -1,0 +1,10 @@
+url,label,source
+https://github.com,0,manually_verified_benign
+https://www.wikipedia.org,0,manually_verified_benign
+https://www.microsoft.com,0,manually_verified_benign
+https://www.google.com,0,manually_verified_benign
+https://example.com,0,manually_verified_benign
+http://paypa1-secure-login.xyz/verify,1,controlled_synthetic
+http://192.0.2.10/banking/login.php,1,controlled_synthetic
+https://paypal.com.evil.example/login,1,controlled_synthetic
+https://secure-account-update.xyz/signin?verify=1,1,controlled_synthetic

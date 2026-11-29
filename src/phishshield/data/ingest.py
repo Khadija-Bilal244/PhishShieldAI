@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from phishshield.config import RAW_DIR, REPORTS_DIR, ensure_dirs, load_params, set_seed
+from phishshield.config import RAW_DIR, REPORTS_DIR, ROOT, ensure_dirs, load_params, set_seed
 from phishshield.utils.common import get_logger, save_json
 
 log = get_logger("ingest")
@@ -70,6 +70,36 @@ def stratified_subsample(df: pd.DataFrame, n: int | None, seed: int) -> pd.DataF
               .reset_index(drop=True))
 
 
+def add_curated_examples(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, int]:
+    """Append manually reviewed training examples; reject label conflicts."""
+    if not path.exists():
+        return df, 0
+    curated = pd.read_csv(path)
+    missing = {"url", "label"} - set(curated.columns)
+    if missing:
+        raise ValueError(f"Curated training file {path} is missing columns: {sorted(missing)}")
+    if curated.empty:
+        return df, 0
+    curated = curated.dropna(subset=["url", "label"]).copy()
+    curated["url"] = curated["url"].astype(str).str.strip()
+    curated["label"] = pd.to_numeric(curated["label"], errors="raise").astype(int)
+    if not curated["label"].isin([0, 1]).all():
+        raise ValueError(f"Curated training labels in {path} must be 0 (legitimate) or 1 (phishing)")
+    if curated["url"].eq("").any() or curated["url"].duplicated().any():
+        raise ValueError(f"Curated training URLs in {path} must be nonempty and unique")
+
+    known = df.drop_duplicates("url").set_index("url")["label"]
+    overlap = curated[curated["url"].isin(known.index)]
+    conflicts = overlap[overlap.apply(lambda row: int(known[row["url"]]) != int(row["label"]), axis=1)]
+    if not conflicts.empty:
+        examples = conflicts["url"].head(5).tolist()
+        raise ValueError(f"Curated labels conflict with benchmark labels for URLs: {examples}")
+    curated = curated[~curated["url"].isin(known.index)].copy()
+    curated["source"] = "curated"
+    columns = ["url", "label", "source"]
+    return pd.concat([df[columns], curated[columns]], ignore_index=True), len(curated)
+
+
 def main() -> None:
     params = load_params()
     ensure_dirs()
@@ -86,9 +116,12 @@ def main() -> None:
         df = to_schema(raw)
         df = stratified_subsample(df.dropna(subset=["label"]), d["max_rows"], params["seed"])
         df["label"] = df["label"].astype(int)
+    curated_path = ROOT / d.get("curated_path", "data/curated/training_urls.csv")
+    df, curated_rows = add_curated_examples(df, curated_path)
     out = RAW_DIR / "urls.csv"
     df.to_csv(out, index=False)
     save_json({"source": d["source"], "source_url": d.get("url"), "sha256": digest, "rows": len(df),
+               "curated_rows_added": curated_rows,
                "phishing_ratio": round(float(df["label"].mean()), 4),
                "ingested_at": datetime.now(timezone.utc).isoformat(timespec="seconds")},
               REPORTS_DIR / "ingest.json")
