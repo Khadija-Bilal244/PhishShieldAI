@@ -6,6 +6,7 @@ data:
   max_rows: 40000
   sample_size: 12000
   n_periods: 6
+  curated_path: data/curated/training_urls.csv
 
 validation:
   required_columns: [url, label]

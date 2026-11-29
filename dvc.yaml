@@ -5,6 +5,7 @@ stages:
     deps:
       - src/phishshield/data/ingest.py
       - src/phishshield/data/make_sample.py
+      - data/curated/training_urls.csv
     params:
       - seed
       - data

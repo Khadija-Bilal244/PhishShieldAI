@@ -1,0 +1,8 @@
+url,label,source
+https://www.wikipedia.org,0,curated
+https://www.python.org,0,curated
+https://www.mozilla.org,0,curated
+https://www.microsoft.com,0,curated
+https://www.cloudflare.com,0,curated
+https://www.djangoproject.com,0,curated
+https://www.whatsappgroup.cc/,1,phishtank

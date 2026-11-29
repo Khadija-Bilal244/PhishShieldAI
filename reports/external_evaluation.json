@@ -1,0 +1,45 @@
+{
+  "model_version": "v1",
+  "model_dir": "D:\\PhishshieldAI\\models\\registry\\v1",
+  "benchmark": {
+    "file": "D:\\PhishshieldAI\\data\\benchmarks\\urls.csv",
+    "rows": 9,
+    "threshold": 0.49999999999999994,
+    "metrics": {
+      "accuracy": 0.7777777777777778,
+      "precision": 0.6666666666666666,
+      "recall": 1.0,
+      "f1": 0.8,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "fnr": 0.0,
+      "fpr": 0.4,
+      "tp": 4.0,
+      "fp": 2.0,
+      "tn": 3.0,
+      "fn": 0.0
+    },
+    "errors": [
+      {
+        "url": "https://github.com",
+        "expected": "legitimate",
+        "predicted": "phishing",
+        "phishing_probability": 0.9999
+      },
+      {
+        "url": "https://example.com",
+        "expected": "legitimate",
+        "predicted": "phishing",
+        "phishing_probability": 0.9998
+      }
+    ]
+  },
+  "live_snapshots": [],
+  "temporal_coverage": {
+    "distinct_dates": [],
+    "snapshot_count": 0,
+    "chronological_comparison_available": false,
+    "note": "Collect and retain labeled snapshots on at least two different dates before claiming a temporal evaluation."
+  },
+  "interpretation": "The benchmark contains manually verified common legitimate domains and controlled synthetic phishing examples. It is a regression check, not a representative estimate of real-world performance."
+}
