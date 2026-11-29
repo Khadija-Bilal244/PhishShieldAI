@@ -1,14 +1,14 @@
 {
   "train": {
-    "rows": 27988,
-    "phishing_ratio": 0.4279
+    "rows": 27993,
+    "phishing_ratio": 0.4278
   },
   "val": {
-    "rows": 5998,
-    "phishing_ratio": 0.4278
+    "rows": 5999,
+    "phishing_ratio": 0.4279
   },
   "test": {
-    "rows": 5998,
-    "phishing_ratio": 0.4278
+    "rows": 5999,
+    "phishing_ratio": 0.4277
   }
 }
