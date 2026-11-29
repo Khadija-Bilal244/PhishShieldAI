@@ -1,5 +1,5 @@
 {
-  "rows_in": 40000,
+  "rows_in": 40007,
   "checks": {
     "schema_required_columns": {
       "passed": true,
@@ -40,13 +40,13 @@
     },
     "range_class_balance": {
       "passed": true,
-      "phishing_ratio": 0.4279
+      "phishing_ratio": 0.4278
     },
     "min_rows": {
       "passed": true,
-      "rows": 39984
+      "rows": 39991
     }
   },
-  "rows_out": 39984,
+  "rows_out": 39991,
   "passed": true
 }
