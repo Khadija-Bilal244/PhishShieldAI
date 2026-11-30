@@ -32,6 +32,10 @@ python scripts/load_test.py --n 500 --period 5       # drifted traffic: watch Gr
 docker compose down
 ```
 
+If host port `8000` is already in use, set `PHISHSHIELD_API_PORT` before starting Compose
+(for example, `$env:PHISHSHIELD_API_PORT = "8002"` in PowerShell) and pass
+`--url http://localhost:8002` to `scripts/load_test.py`.
+
 | Service | URL |
 |---|---|
 | API + UI | http://localhost:8000 |
