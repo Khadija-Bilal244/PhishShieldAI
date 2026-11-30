@@ -6,7 +6,7 @@ services:
     image: phishshield-api:latest
     container_name: phishshield-api
     ports:
-      - "8000:8000"
+      - "${PHISHSHIELD_API_PORT:-8000}:8000"
     environment:
       - ADMIN_TOKEN=${ADMIN_TOKEN:?ADMIN_TOKEN must be set in .env}
       - CORS_ORIGINS=${CORS_ORIGINS:-}
