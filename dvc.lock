@@ -463,16 +463,16 @@ stages:
       nfiles: 5
     - path: src/phishshield/api/predictor.py
       hash: md5
-      md5: 25cea94498f0303e2879479394ba7ada
-      size: 5481
+      md5: 363b2dad1cb231c8ef368752ed6e5cbd
+      size: 5597
     - path: src/phishshield/registry/model_registry.py
       hash: md5
-      md5: 1273c6999588217b303b380e95a69d95
-      size: 7619
+      md5: 139d4347f7c248cbe1d42507990c83ef
+      size: 7799
     - path: src/phishshield/registry/promote.py
       hash: md5
-      md5: 893891e2e09ea98a1ef543ffd089210b
-      size: 1921
+      md5: b00786e8403df3ee0d38581a945dd460
+      size: 1971
     params:
       params.yaml:
         promotion:
@@ -485,9 +485,9 @@ stages:
     outs:
     - path: models/registry
       hash: md5
-      md5: 518b9b1747d678c32a0c68d285117ff6.dir
-      size: 429325
-      nfiles: 6
+      md5: 797f100ca80530b324cedfbd41b746f7.dir
+      size: 858517
+      nfiles: 11
     - path: reports/promotion.json
       hash: md5
       md5: be7c4bd0232a39a16b5903bd9587c2fe
