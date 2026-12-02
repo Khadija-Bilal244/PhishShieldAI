@@ -147,6 +147,10 @@ section{padding:12px 0 40px}
 .kv div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .kv div:last-child{border:0}
 .kv dt{color:var(--muted)}.kv dd{margin:0;font:500 13px var(--mono)}
+.compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.compare-item{padding:16px;border:1px solid var(--line);border-radius:14px;background:rgba(16,24,32,.38)}
+.compare-item .prob{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;margin:8px 0;color:var(--ink)}
+.compare-item .meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin-top:10px}
 
 /* batch */
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
@@ -353,13 +357,15 @@ function bars(feats){
       <div class="t" title="contribution ${pos ? '+' : ''}${f.importance.toFixed(3)}"><div class="f" style="--o:${pos ? 'left' : 'right'};left:${pos ? 50 : 50 - w}%;width:${w}%;background:${pos ? 'var(--high)' : 'var(--low)'};border-radius:${pos ? '0 99px 99px 0' : '99px 0 0 99px'};animation-delay:${i * 60}ms"></div></div>
       <span class="x">${esc(f.value)}</span></div>`; }).join('');
 }
-function renderAnalysis(r){
+function renderAnalysis(r, comparison, compareError){
   const sec = $('#analysis'), m = meta.model, segs = r.top_segments || [];
   const chips = segs.slice(0, 6).map(s => `<span class="seg ${s.importance >= 0 ? 'pos' : 'neg'}"><b>${esc(s.segment)}</b>${s.importance >= 0 ? '+' : ''}${s.importance.toFixed(3)}</span>`).join('');
   const mm = m && m.metrics ? Object.entries(m.metrics).filter(([, v]) => typeof v === 'number').slice(0, 6) : [];
   const spec = [['Version', r.model_version], ['Threshold', r.threshold != null ? r.threshold.toFixed(2) : null], ['Explanation', r.feature_method === 'shap' ? 'SHAP (permutation)' : 'Occlusion'],
     ...(m ? [['Max URL length', m.max_len], ['Temperature', typeof m.temperature === 'number' ? m.temperature.toFixed(2) : null]] : []), ...mm.map(([k, v]) => [k.replace(/_/g, ' '), v.toFixed(3)])].filter(x => x[1] != null);
-  sec.innerHTML = `<div class="sec-h"><div><h2>Why this score</h2><p>Red pushes toward phishing, green toward legitimate.</p></div></div>
+  const modelRows = (comparison?.results || []).map(x => `<div class="compare-item"><b>${esc(x.model_version)}</b><div class="prob" style="color:${colorFor(x.phishing_probability)}">${pct(x.phishing_probability)}%</div><span class="badge ${esc(x.risk_level)}">${esc(x.prediction)} · ${esc(x.risk_level)} risk</span><div class="meta"><span>Threshold</span><b>${Number(x.threshold).toFixed(2)}</b></div></div>`).join('');
+  const compareMessage = compareError ? `Comparison unavailable: ${esc(compareError)}` : modelRows ? `${comparison.results.length} installed model${comparison.results.length === 1 ? '' : 's'} scored this URL. Scores shown are raw model outputs${comparison.feedback_saved ? ', before your saved URL correction' : ''}.` : 'No versioned model artifacts are installed on this server.';
+  sec.innerHTML = `<div class="sec-h"><div><h2>Why this score</h2><p>${r.feedback_applied ? 'Using your saved correction for this exact URL.' : 'Red pushes toward phishing, green toward legitimate.'}</p></div></div>
     <div class="grid2">
       <div class="glass card"><h3>URL breakdown</h3><p class="hint">Segments highlighted by how much removing them changes the score.</p>
         <div class="urlviz">${highlight(r.url, segs)}</div>${chips ? `<div class="segs">${chips}</div>` : ''}
@@ -367,11 +373,12 @@ function renderAnalysis(r){
         <div class="fbars">${bars(r.top_features || [])}</div>
         <div class="fb">Was this wrong?<button data-l="1">It is phishing</button><button data-l="0">It is legitimate</button><span class="msg" id="fbmsg"></span></div></div>
       <div class="glass card"><h3>Model details</h3><p class="hint">Reported by the running service.</p><dl class="kv">${spec.map(([k, v]) => `<div><dt style="text-transform:capitalize">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>
-    </div>`;
+    </div>
+    <div class="glass card" style="margin-top:16px"><h3>Model comparison</h3><p class="hint">Same URL scored by each installed version.</p>${modelRows ? `<div class="compare-grid">${modelRows}</div>` : ''}<p class="hint" style="margin:14px 0 0">${compareMessage}</p></div>`;
   sec.classList.remove('hidden');
   sec.querySelectorAll('.fb button').forEach(b => b.onclick = async () => {
     const msg = $('#fbmsg'); sec.querySelectorAll('.fb button').forEach(x => x.disabled = true); msg.className = 'msg'; msg.textContent = 'Saving…';
-    try{ await api('/feedback', {url: r.url, label: +b.dataset.l}); msg.className = 'msg ok'; msg.textContent = 'Thanks, saved for the next model update.'; }
+    try{ await api('/feedback', {url: r.url, label: +b.dataset.l}); msg.className = 'msg ok'; msg.textContent = 'Saved. This exact URL will use your correction on future scans.'; }
     catch(e){ msg.className = 'msg err'; msg.textContent = 'Could not save feedback: ' + e.message; sec.querySelectorAll('.fb button').forEach(x => x.disabled = false); }
   });
 }
@@ -385,10 +392,14 @@ async function analyze(url){
   clearError(); const btn = $('#go'); setBusy(btn, true, 'Analyzing');
   $('#batch-results').classList.add('hidden'); verdictLoading(); analysisLoading();
   try{
-    const r = await api('/explain', {url});
+    const [explainResult, compareResult] = await Promise.allSettled([api('/explain', {url}), api('/compare', {url})]);
+    if(explainResult.status === 'rejected') throw explainResult.reason;
+    const r = explainResult.value;
+    const comparison = compareResult.status === 'fulfilled' ? compareResult.value : null;
+    const compareError = compareResult.status === 'rejected' ? compareResult.reason.message : null;
     session.n++; if(r.prediction === 'phishing') session.flagged++;
     if(typeof r.threshold === 'number') meta.threshold = r.threshold;
-    verdictResult(r); renderAnalysis(r); renderStats();
+    verdictResult(r); renderAnalysis(r, comparison, compareError); renderStats();
     if(matchMedia('(max-width:980px)').matches) $('.verdict').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'nearest'});
   }catch(e){ showError(e); verdictIdle(); $('#analysis').classList.add('hidden'); }
   finally{ setBusy(btn, false, 'Analyzing'); }

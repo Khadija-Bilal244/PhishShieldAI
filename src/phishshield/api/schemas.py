@@ -37,6 +37,7 @@ class Prediction(BaseModel):
     risk_level: str
     threshold: float
     model_version: str
+    feedback_applied: bool = False
 
 
 class BatchResponse(BaseModel):

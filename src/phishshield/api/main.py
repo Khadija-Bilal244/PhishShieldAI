@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import csv
+import json
 import os
 import threading
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -43,6 +45,7 @@ except ImportError:
 
 class State:
     predictor: PhishPredictor | None = None
+    comparison_predictors: dict[str, PhishPredictor] = {}
 
 
 def load_model() -> PhishPredictor:
@@ -50,6 +53,7 @@ def load_model() -> PhishPredictor:
     if not path or not Path(path).exists():
         raise RuntimeError("No champion model found. Run the training pipeline (`dvc repro`) first.")
     pred = PhishPredictor(path)
+    State.comparison_predictors[pred.version] = pred
     if _PROM:
         MODEL_INFO.clear()
         MODEL_INFO.labels(version=pred.version).set(1)
@@ -108,6 +112,45 @@ def _log_predictions(preds: list[dict]) -> None:
         log.warning("Could not log predictions: %s", e)
 
 
+def _feedback_key(url: str) -> str:
+    """Normalize URL spelling for exact-URL feedback matching."""
+    parts = urlsplit(url.strip())
+    host = (parts.hostname or "").lower()
+    port = parts.port
+    netloc = host
+    if port and not ((parts.scheme.lower() == "http" and port == 80) or
+                     (parts.scheme.lower() == "https" and port == 443)):
+        netloc = f"{host}:{port}"
+    path = parts.path or "/"
+    return urlunsplit((parts.scheme.lower(), netloc, path, parts.query, ""))
+
+
+def _feedback_labels() -> dict[str, int]:
+    """Read the latest saved label per normalized URL."""
+    f = PROD_DIR / "feedback.csv"
+    if not f.exists():
+        return {}
+    try:
+        with _lock, open(f, newline="", encoding="utf-8") as fh:
+            return {_feedback_key(row["url"]): int(row["label"])
+                    for row in csv.DictReader(fh) if row.get("url") and row.get("label") in {"0", "1"}}
+    except (OSError, csv.Error, ValueError, KeyError) as e:
+        log.warning("Could not read saved feedback: %s", e)
+        return {}
+
+
+def _apply_feedback(preds: list[dict]) -> list[dict]:
+    labels = _feedback_labels()
+    for pred in preds:
+        label = labels.get(_feedback_key(pred["url"]))
+        pred["feedback_applied"] = label is not None
+        if label is not None:
+            pred["phishing_probability"] = float(label)
+            pred["prediction"] = "phishing" if label else "legitimate"
+            pred["risk_level"] = "high" if label else "low"
+    return preds
+
+
 def _observe(preds: list[dict], seconds: float) -> None:
     if not _PROM:
         return
@@ -140,10 +183,33 @@ def model_info():
             "history": idx.get("history", [])[-10:]}
 
 
+@app.post("/compare")
+def compare_models(req: URLRequest):
+    """Score one URL with every installed registry model, without user feedback overrides."""
+    active = _predictor()
+    models = dict(State.comparison_predictors)
+    models.setdefault(active.version, active)
+    for path in sorted(reg.REGISTRY_DIR.glob("v*")):
+        if not path.is_dir() or not (path / "student.onnx").exists():
+            continue
+        try:
+            config = path / "config.json"
+            version = json.loads(config.read_text()).get("version", path.name)
+            if version not in models:
+                models[version] = PhishPredictor(path)
+        except Exception as e:
+            log.warning("Skipping comparison model at %s: %s", path, e)
+    results = []
+    for version, model in sorted(models.items(), key=lambda item: item[0]):
+        result = model.predict([req.url])[0]
+        results.append({k: result[k] for k in ("model_version", "phishing_probability", "prediction", "risk_level", "threshold")})
+    return {"url": req.url, "feedback_saved": _feedback_key(req.url) in _feedback_labels(), "results": results}
+
+
 @app.post("/predict", response_model=Prediction)
 def predict(req: URLRequest):
     t0 = time.perf_counter()
-    preds = _predictor().predict([req.url])
+    preds = _apply_feedback(_predictor().predict([req.url]))
     _observe(preds, time.perf_counter() - t0)
     _log_predictions(preds)
     return preds[0]
@@ -152,7 +218,7 @@ def predict(req: URLRequest):
 @app.post("/predict/batch", response_model=BatchResponse)
 def predict_batch(req: BatchRequest):
     t0 = time.perf_counter()
-    preds = _predictor().predict(req.urls)
+    preds = _apply_feedback(_predictor().predict(req.urls))
     _observe(preds, time.perf_counter() - t0)
     _log_predictions(preds)
     return {"predictions": preds}
@@ -162,6 +228,11 @@ def predict_batch(req: BatchRequest):
 def explain(req: URLRequest):
     p = _predictor()
     out = p.explain(req.url)
+    correction = _feedback_labels().get(_feedback_key(req.url))
+    out["feedback_applied"] = correction is not None
+    if correction is not None:
+        out["phishing_probability"] = float(correction)
+        out["risk_level"] = "high" if correction else "low"
     out["threshold"] = p.threshold
     out["prediction"] = "phishing" if out["phishing_probability"] >= p.threshold else "legitimate"
     out["model_version"] = p.version
@@ -170,7 +241,7 @@ def explain(req: URLRequest):
 
 @app.post("/feedback")
 def feedback(req: FeedbackRequest):
-    """Analyst / user-reported label. These labelled URLs feed the next drift check and update."""
+    """Save an exact-URL correction for future scans and model improvement."""
     PROD_DIR.mkdir(parents=True, exist_ok=True)
     f = PROD_DIR / "feedback.csv"
     with _lock:
