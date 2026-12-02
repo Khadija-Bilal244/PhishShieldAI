@@ -34,12 +34,116 @@
       }
     ]
   },
-  "live_snapshots": [],
+  "live_snapshots": [
+    {
+      "file": "/content/PhishShieldAI/data/live/live_20261129.csv",
+      "rows": 1800,
+      "threshold": 0.49999999999999994,
+      "metrics": {
+        "accuracy": 0.9988888888888889,
+        "precision": 0.9933774834437086,
+        "recall": 1.0,
+        "f1": 0.9966777408637874,
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "fnr": 0.0,
+        "fpr": 0.0013333333333333333,
+        "tp": 300.0,
+        "fp": 2.0,
+        "tn": 1498.0,
+        "fn": 0.0
+      },
+      "errors": [
+        {
+          "url": "https://www.cloud.microsoft",
+          "expected": "legitimate",
+          "predicted": "phishing",
+          "phishing_probability": 0.5921
+        },
+        {
+          "url": "https://www.r2zb9by05ne1mdf3-a.com",
+          "expected": "legitimate",
+          "predicted": "phishing",
+          "phishing_probability": 0.9939
+        }
+      ]
+    },
+    {
+      "file": "/content/PhishShieldAI/data/live/live_20261130.csv",
+      "rows": 1800,
+      "threshold": 0.49999999999999994,
+      "metrics": {
+        "accuracy": 0.9988888888888889,
+        "precision": 0.9933774834437086,
+        "recall": 1.0,
+        "f1": 0.9966777408637874,
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "fnr": 0.0,
+        "fpr": 0.0013333333333333333,
+        "tp": 300.0,
+        "fp": 2.0,
+        "tn": 1498.0,
+        "fn": 0.0
+      },
+      "errors": [
+        {
+          "url": "https://www.cloud.microsoft",
+          "expected": "legitimate",
+          "predicted": "phishing",
+          "phishing_probability": 0.5921
+        },
+        {
+          "url": "https://www.r2zb9by05ne1mdf3-a.com",
+          "expected": "legitimate",
+          "predicted": "phishing",
+          "phishing_probability": 0.9939
+        }
+      ]
+    },
+    {
+      "file": "/content/PhishShieldAI/data/live/live_20261201.csv",
+      "rows": 1800,
+      "threshold": 0.49999999999999994,
+      "metrics": {
+        "accuracy": 0.9988888888888889,
+        "precision": 0.9933774834437086,
+        "recall": 1.0,
+        "f1": 0.9966777408637874,
+        "roc_auc": 0.9999977777777778,
+        "pr_auc": 0.9999889258028793,
+        "fnr": 0.0,
+        "fpr": 0.0013333333333333333,
+        "tp": 300.0,
+        "fp": 2.0,
+        "tn": 1498.0,
+        "fn": 0.0
+      },
+      "errors": [
+        {
+          "url": "https://www.r2zb9by05ne1mdf3-a.com",
+          "expected": "legitimate",
+          "predicted": "phishing",
+          "phishing_probability": 0.9939
+        },
+        {
+          "url": "https://www.cloud.microsoft",
+          "expected": "legitimate",
+          "predicted": "phishing",
+          "phishing_probability": 0.5921
+        }
+      ]
+    }
+  ],
   "temporal_coverage": {
-    "distinct_dates": [],
-    "snapshot_count": 0,
-    "chronological_comparison_available": false,
-    "note": "Collect and retain labeled snapshots on at least two different dates before claiming a temporal evaluation."
+    "distinct_dates": [
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01"
+    ],
+    "snapshot_count": 3,
+    "chronological_comparison_available": true,
+    "note": "Multiple collection dates are available; compare per-snapshot metrics."
   },
   "interpretation": "The benchmark contains manually verified common legitimate domains and controlled synthetic phishing examples. It is a regression check, not a representative estimate of real-world performance."
 }
