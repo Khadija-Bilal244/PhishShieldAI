@@ -200,7 +200,7 @@ def compare_models(req: URLRequest):
         except Exception as e:
             log.warning("Skipping comparison model at %s: %s", path, e)
     results = []
-    for version, model in sorted(models.items(), key=lambda item: item[0]):
+    for _version, model in sorted(models.items(), key=lambda item: item[0]):
         result = model.predict([req.url])[0]
         results.append({k: result[k] for k in ("model_version", "phishing_probability", "prediction", "risk_level", "threshold")})
     return {"url": req.url, "feedback_saved": _feedback_key(req.url) in _feedback_labels(), "results": results}
